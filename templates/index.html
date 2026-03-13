@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>淘宝差评监控 - 网页版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 2em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-row > div {
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="text"],
+        input[type="url"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="url"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .products-section {
+            margin-top: 40px;
+        }
+
+        .products-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .products-header h2 {
+            color: #333;
+            font-size: 1.5em;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .product-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .product-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .product-card p {
+            color: #666;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .product-url {
+            color: #667eea;
+            text-decoration: none;
+            word-break: break-all;
+        }
+
+        .product-url:hover {
+            text-decoration: underline;
+        }
+
+        .product-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .product-actions button {
+            flex: 1;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state p {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+
+        .empty-state button {
+            margin-top: 20px;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .status-ok {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #999;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .footer p {
+            font-size: 0.9em;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛠️ 淘宝差评监控 <span class="status-badge status-ok">v2.0</span></h1>
+
+        <!-- 添加商品表单 -->
+        <div id="addProductForm">
+            <h2 style="margin-bottom: 20px; color: #333;">➕ 添加监控商品</h2>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="productName">商品名称</label>
+                    <input type="text" id="productName" placeholder="例如：iPhone 15 Pro">
+                </div>
+                <div class="form-group">
+                    <label for="productUrl">商品 URL</label>
+                    <input type="url" id="productUrl" placeholder="https://detail.tmall.com/item.htm?id=123456789">
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="addProduct()">添加商品</button>
+        </div>
+
+        <!-- 商品列表 -->
+        <div class="products-section">
+            <div class="products-header">
+                <h2>📦 监控商品列表</h2>
+                <div>
+                    <button class="btn-secondary" onclick="loadProducts()">🔄 刷新</button>
+                    <button class="btn-danger" onclick="clearProducts()">🗑️ 清空</button>
+                </div>
+            </div>
+
+            <div id="productsList" class="products-grid">
+                <div class="loading">加载中</div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div class="footer">
+            <p>淘宝差评监控 v2.0 - 网页版</p>
+            <p><a href="https://github.com/sylvia-ccc" target="_blank">GitHub</a> | <a href="mailto:sylvia@example.com" target="_blank">联系作者</a></p>
+        </div>
+    </div>
+
+    <script>
+        // 加载商品列表
+        async function loadProducts() {
+            const productList = document.getElementById('productsList');
+            productList.innerHTML = '<div class="loading">加载中</div>';
+
+            try {
+                const response = await fetch('/api/products');
+                const data = await response.json();
+
+                if (data.success && data.data.length > 0) {
+                    renderProducts(data.data);
+                } else {
+                    productList.innerHTML = `
+                        <div class="empty-state">
+                            <p>📭 暂无监控商品</p>
+                            <button class="btn-primary" onclick="scrollToForm()">添加第一个商品</button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('加载商品失败:', error);
+                showAlert('加载商品失败，请刷新页面重试', 'error');
+                productList.innerHTML = `
+                    <div class="empty-state">
+                        <p>❌ 加载失败</p>
+                        <button class="btn-primary" onclick="loadProducts()">重试</button>
+                    </div>
+                `;
+            }
+        }
+
+        // 渲染商品列表
+        function renderProducts(products) {
+            const productList = document.getElementById('productsList');
+            
+            productList.innerHTML = products.map(product => `
+                <div class="product-card">
+                    <h3>${escapeHtml(product.name)}</h3>
+                    <p><strong>URL:</strong> <a href="${escapeHtml(product.url)}" class="product-url" target="_blank">${escapeHtml(product.url)}</a></p>
+                    <p><strong>评论数:</strong> ${product.reviews_count || 0}</p>
+                    <p><strong>最后检查:</strong> ${product.last_check || '未检查'}</p>
+                    <div class="product-actions">
+                        <button class="btn-secondary" onclick="checkProduct('${escapeHtml(product.url)}')">🔍 检查评论</button>
+                        <button class="btn-danger" onclick="deleteProduct('${escapeHtml(product.url)}')">🗑️ 删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 添加商品
+        async function addProduct() {
+            const name = document.getElementById('productName').value.trim();
+            const url = document.getElementById('productUrl').value.trim();
+
+            if (!name || !url) {
+                showAlert('请填写商品名称和 URL', 'error');
+                return;
+            }
+
+            if (!url.includes('id=')) {
+                showAlert('商品 URL 必须包含 id 参数', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/products', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name, url })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    document.getElementById('productName').value = '';
+                    document.getElementById('productUrl').value = '';
+                    loadProducts();
+                } else {
+                    showAlert(data.error || '添加失败', 'error');
+                }
+            } catch (error) {
+                console.error('添加商品失败:', error);
+                showAlert('添加商品失败，请重试', 'error');
+            }
+        }
+
+        // 删除商品
+        async function deleteProduct(url) {
+            if (!confirm('确定要删除这个商品吗？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/products', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    loadProducts();
+                } else {
+                    showAlert(data.error || '删除失败', 'error');
+                }
+            } catch (error) {
+                console.error('删除商品失败:', error);
+                showAlert('删除商品失败，请重试', 'error');
+            }
+        }
+
+        // 清空所有商品
+        async function clearProducts() {
+            if (!confirm('确定要清空所有商品吗？此操作不可恢复！')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/products/clear', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    loadProducts();
+                } else {
+                    showAlert('清空失败', 'error');
+                }
+            } catch (error) {
+                console.error('清空失败:', error);
+                showAlert('清空失败，请重试', 'error');
+            }
+        }
+
+        // 检查商品评论（占位符）
+        function checkProduct(url) {
+            showAlert('⚠️ 评论检查功能需要浏览器支持，当前版本暂不可用', 'error');
+            // TODO: 实现评论检查功能
+            // 需要后端集成 scraper 模块
+        }
+
+        // 显示提示信息
+        function showAlert(message, type = 'success') {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px;';
+            
+            document.body.appendChild(alertDiv);
+
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 3000);
+        }
+
+        // 滚动到表单
+        function scrollToForm() {
+            document.getElementById('addProductForm').scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('productName').focus();
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 页面加载时自动加载商品
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProducts();
+        });
+    </script>
+</body>
+</html>
